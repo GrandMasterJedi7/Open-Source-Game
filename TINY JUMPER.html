@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>TINY JUMPER</title>
+        <style>
+            body {margin: 0; background: #222;}
+            canvas {display: block; margin:auto; background: #333;}
+        </style>
+    </head>
+    <body>
+        <canvas id="game" width="600" height="400"></canvas>
+        <script>
+            const canvas = document.getElementById('game');
+            const ctx = canvas.getContext('2d');
+
+            let player = {
+                x: 50,
+                y: 300,
+                w: 30,
+                h: 30,
+                xSpeed: 0,
+                ySpeed: 0,
+                onGround: false
+            };
+            let left = false, right = false, jump = false;
+            // Use e.code for consistent key names
+            document.addEventListener('keydown', e => {
+                if (e.code === 'ArrowLeft') left = true;
+                if (e.code === 'ArrowRight') right = true;
+                if (e.code === 'Space') jump = true;
+            });
+            document.addEventListener('keyup', e => {
+                if (e.code === 'ArrowLeft') left = false;
+                if (e.code === 'ArrowRight') right = false;
+                if (e.code === 'Space') jump = false;
+            });
+
+            const goal = {x: 540, y: 120, w: 40, h: 40};
+            const gravity = 0.5;
+            const moveSpeed = 3;
+            const jumpStrength = -10;
+            // Simple platforms array
+            const platforms = [
+                {x: 0, y: 350, w: 600, h: 50},
+                {x: 200, y: 280, w: 100, h: 10},
+                {x: 360, y: 220, w: 120, h: 10}
+            ];
+
+            function reset() {
+                player.x = 50;
+                player.y = 300;
+                player.xSpeed = 0;
+                player.ySpeed = 0;
+                player.onGround = false;
+            }
+            
+            function update() {
+                // Horizontal movement
+                if (left) player.xSpeed = -moveSpeed;
+                else if (right) player.xSpeed = moveSpeed;
+                else player.xSpeed = 0;
+
+                // Jumping
+                if (jump && player.onGround) {
+                    player.ySpeed = jumpStrength;
+                    player.onGround = false;
+                }
+
+                // Apply gravity
+                player.ySpeed += gravity;
+
+                // Move player
+                player.x += player.xSpeed;
+                player.y += player.ySpeed;
+
+                // Ground collision
+                if (player.y + player.h > 350) {
+                    player.y = 350 - player.h;
+                    player.ySpeed = 0;
+                    player.onGround = true;
+                }
+                //Platform collision
+                player.onGround = false
+                for (let p of platforms) {
+                    if (player.x < p.x + p.w &&
+                        player.x + player.w > p.x &&
+                        player.y < p.y + p.h &&
+                        player.y + player.h > p.y) {
+                        if (player.ySpeed > 0) { // Falling
+                            player.y = p.y - player.h;
+                            player.ySpeed = 0;
+                            player.onGround = true;
+                        }
+                    }
+                }
+
+                // Goal collision
+                if (player.x < goal.x + goal.w &&
+                    player.x + player.w > goal.x &&
+                    player.y < goal.y + goal.h &&
+                    player.y + player.h > goal.y) {
+                    alert('You win!');
+                    reset();
+                }
+
+                // Keep player inside screen
+                if (player.x < 0) player.x = 0;
+                if (player.x + player.w > canvas.width) player.x = canvas.width - player.w;
+                if (player.y > canvas.height) {
+                    alert('Game Over!');
+                    reset();
+                }
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = 'blue';
+                ctx.fillRect(player.x, player.y, player.w, player.h);
+
+                ctx.fillStyle = 'green';
+                ctx.fillRect(goal.x, goal.y, goal.w, goal.h);
+                for (let p of platforms) {
+                    ctx.fillStyle = 'brown';
+                    ctx.fillRect(p.x, p.y, p.w, p.h);
+                }
+            }
+
+            function loop() {
+                update();
+                draw();
+                requestAnimationFrame(loop);
+            }
+
+            // Start the game
+            reset();
+            requestAnimationFrame(loop);
+        </script>
+    </body> 
+</html>
